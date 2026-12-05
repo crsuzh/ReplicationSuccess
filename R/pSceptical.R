@@ -1,28 +1,27 @@
-# FZ omputes the cumulative distribution function of z = z_S^2
-
-FZ <- function(z, c) {
+# Log upper-tail probability of z = z_S^2 under the joint null.
+logSurvivalZ <- function(z, c) {
   if (z <= 0) {
     return(0)
   } else if (c == 0) {
-    return(1 - 4 * (1 - stats::pnorm(sqrt(z)))^2)
+    return(log(4) + 2 * stats::pnorm(sqrt(z), lower.tail = FALSE, log.p = TRUE))
   } else if (c == 1) {
-    return(stats::pgamma(z, 1 / 2, 2))
-  } else {
-    f <- function(t, c, z) {
-      t1 <- exp(-(c - 1) * z / (sqrt(1 + (c - 1) * t) - 1))
-      t2 <- 1 / sqrt(t * (1 - t))
-      return(t1 * t2)
-    }
-    myint <- stats::integrate(
-      f,
-      lower = 0,
-      upper = 1,
-      z = z,
-      c = c
-    )$value
-    result <- 1 - myint / pi
-    return(result)
+    return(stats::pgamma(z, 1 / 2, 2, lower.tail = FALSE, log.p = TRUE))
   }
+
+  min_rate <- 1 + sqrt(c)
+  log_scale <- -z * min_rate
+  if (is.infinite(log_scale)) return(log_scale)
+
+  # The substitution t = sin(angle)^2 absorbs the arcsine density. Factor
+  # out the largest exponential term before integrating the remaining tail.
+  integrand <- function(angle) {
+    t <- sin(angle)^2
+    rate <- (sqrt((1 - t) + c * t) + 1) / t
+    exp(-z * (rate - min_rate))
+  }
+  integral <- stats::integrate(integrand, 0, pi / 2, abs.tol = 0,
+                              rel.tol = 1e-10)$value
+  log_scale + log(2 / pi) + log(integral)
 }
 
 
@@ -71,8 +70,7 @@ FZ <- function(z, c) {
   }
 
   if (type == "controlled") {
-  res2 <- (1 - FZ(z = z^2, c = c))
-  res <- sqrt(res2)
+    res <- exp(logSurvivalZ(z = z^2, c = c) / 2)
   }
 
   if (alternative == "one.sided") {

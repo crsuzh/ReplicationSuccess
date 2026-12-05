@@ -1,10 +1,10 @@
-test_that("Output of function 'pSceptical' stays the same.", {
+test_that("Golden and nominal sceptical p-values stay the same", {
     zo <- seq(-4, 4, 2)
     grid <- expand.grid(
         zr = seq(-4, 4, 2),
         c = c(0.5, 2),
         alternative = c("one.sided", "two.sided"),
-        type = c("golden", "nominal", "controlled"),
+        type = c("golden", "nominal"),
         stringsAsFactors = FALSE
     )
     out <- lapply(
@@ -65,34 +65,51 @@ test_that("Output of function 'pSceptical' stays the same.", {
         0.0938977236094095), c(1, 1, 1, 1, 1), c(0.0938977236094095,
         0.198028592557445, 1, 0.198028592557445, 0.0938977236094095
         ), c(0.0100420781764703, 0.0938977236094095, 1, 0.0938977236094095,
-        0.0100420781764703), c(5.76488833772132e-05, 0.0111484571656534,
-        0.5, 0.988851542834347, 0.999942351116623), c(0.0111484571656534,
-        0.0329134788284658, 0.5, 0.967086521171534, 0.988851542834347
-        ), c(0.5, 0.5, 0.5, 0.5, 0.5), c(0.988851542834347, 0.967086521171534,
-        0.5, 0.0329134788284658, 0.0111484571656534), c(0.999942351116623,
-        0.988851542834347, 0.5, 0.0111484571656534, 5.76488833772132e-05
-        ), c(6.28541268221632e-05, 0.00789852693213247, 0.5, 0.992101473067868,
-        0.999937145873178), c(0.00789852693213247, 0.0353760980517222,
-        0.5, 0.964623901948278, 0.992101473067868), c(0.5, 0.5, 0.5,
-        0.5, 0.5), c(0.992101473067868, 0.964623901948278, 0.5, 0.0353760980517222,
-        0.00789852693213247), c(0.999937145873178, 0.992101473067868,
-        0.5, 0.00789852693213247, 6.28541268221632e-05), c(0.000115297766754426,
-        0.0222969143313067, 1, 0.0222969143313067, 0.000115297766754426
-        ), c(0.0222969143313067, 0.0658269576569316, 1, 0.0658269576569316,
-        0.0222969143313067), c(1, 1, 1, 1, 1), c(0.0222969143313067,
-        0.0658269576569316, 1, 0.0658269576569316, 0.0222969143313067
-        ), c(0.000115297766754426, 0.0222969143313067, 1, 0.0222969143313067,
-        0.000115297766754426), c(0.000125708253644326, 0.0157970538642649,
-        1, 0.0157970538642649, 0.000125708253644326), c(0.0157970538642649,
-        0.0707521961034444, 1, 0.0707521961034444, 0.0157970538642649
-        ), c(1, 1, 1, 1, 1), c(0.0157970538642649, 0.0707521961034444,
-        1, 0.0707521961034444, 0.0157970538642649), c(0.000125708253644326,
-        0.0157970538642649, 1, 0.0157970538642649, 0.000125708253644326)
+        0.0100420781764703)
     )
     expect_equal(
         out,
         res
     )
+})
+
+test_that("Controlled p-values agree with direct integration over the null region", {
+    # Integrate over the two independent standard normal study statistics.
+    reference <- function(zo, zr, c) {
+        z <- zSceptical(zo, zr, c)
+        if (z == 0) return(1)
+        tail <- integrate(function(x) {
+            threshold <- z * sqrt(1 + c / ((x / z)^2 - 1))
+            4 * pnorm(threshold, lower.tail = FALSE) * dnorm(x)
+        }, lower = z, upper = Inf, abs.tol = 0, rel.tol = 1e-11)$value
+        sqrt(tail)
+    }
+    z <- seq(-4, 4, 2)
+    grid <- rbind(
+        expand.grid(zo = z, zr = z, c = c(0, 0.5, 1, 2)),
+        data.frame(zo = c(7, 7, 7), zr = c(7, 6, 7), c = c(2, 0.5, 1))
+    )
+    two_sided <- with(grid, mapply(reference, zo, zr, c))
+    one_sided <- with(grid, ifelse(sign(zo) == sign(zr), two_sided / 2,
+                                  1 - two_sided / 2))
+
+    actual_two <- with(grid, pSceptical(zo, zr, c, alternative = "two.sided",
+                                       type = "controlled"))
+    actual_one <- with(grid, pSceptical(zo, zr, c, alternative = "one.sided",
+                                       type = "controlled"))
+    expect_equal(actual_two / two_sided, rep(1, nrow(grid)))
+    expect_equal(actual_one / one_sided, rep(1, nrow(grid)))
+})
+
+test_that("Controlled p-values retain extremely small representable tails", {
+    actual <- pSceptical(35, 35, c = c(0, 1, 2), alternative = "two.sided",
+                         type = "controlled")
+    expected_c0 <- 2 * pnorm(35, lower.tail = FALSE)
+    expected_c1 <- exp((log(2) + pnorm(sqrt(2) * 35, lower.tail = FALSE,
+                                     log.p = TRUE)) / 2)
+
+    expect_equal(actual[1:2] / c(expected_c0, expected_c1), c(1, 1))
+    expect_true(actual[3] > 0)
 })
 
 test_that("Output of function 'zSceptical' stays the same.", {
