@@ -79,3 +79,20 @@ test_that("Output of function 'PPpSceptical' stays the same.", {
                 0.999999999981109)
     expect_equal(out, res)
 })
+
+test_that("Explicit directional alternatives give power in the specified direction", {
+    alternatives <- c("greater", "less")
+    alpha <- 0.025
+    power <- 0.9
+    # At c = 0 and nominal level alpha, the replication statistic has
+    # mean zero and the two study thresholds are both the alpha quantile.
+    expect_equal(
+        PPpSceptical(level = alpha, c = 0, alpha = alpha, power = power,
+                    alternative = alternatives, type = "nominal"),
+        rep(alpha * power, 2)
+    )
+
+    result <- PPpSceptical(level = alpha, c = c(1, 2), alpha = alpha, power = power,
+                          alternative = alternatives)
+    expect_equal(result, PPpSceptical(level = alpha, c = c(1, 2), alpha = alpha, power = power))
+})

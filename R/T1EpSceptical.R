@@ -1,5 +1,5 @@
 .T1EpSceptical_ <- function(level, c,
-                            alternative = c("one.sided", "two.sided"),
+                            alternative = c("one.sided", "two.sided", "greater", "less"),
                             type = c("golden", "nominal", "controlled")) {
 
     stopifnot(is.numeric(level),
@@ -14,6 +14,9 @@
 
               !is.null(alternative))
     alternative <- match.arg(alternative)
+    if (alternative %in% c("greater", "less")) {
+        alternative <- "one.sided"
+    }
 
     stopifnot(!is.null(type))
     type <- match.arg(type)
@@ -107,8 +110,9 @@
 #' effect estimates. This is usually the ratio of the sample
 #' size of the replication study to the sample size of the
 #' original study.
-#' @param alternative Specifies if \code{level}
-#' is "two.sided" or "one.sided".
+#' @param alternative Either "one.sided" (default), "two.sided", "greater",
+#' or "less". The explicit directions give the same Type-I error as
+#' "one.sided" by symmetry.
 #' @param type Type of recalibration. Recalibration type can be either "golden"
 #' (default), "nominal" (no recalibration), or "controlled".
 #' @return The overall type-I error rate.
