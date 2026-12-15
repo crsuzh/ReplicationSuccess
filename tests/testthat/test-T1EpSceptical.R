@@ -140,3 +140,16 @@ test_that("Function 'T1EpSceptical' works as intended.", {
     expect_equal(POWER1, POWER1_formula)
     expect_equal(T1E1, T1E1_formula)
 })
+
+test_that("Explicit directional alternatives give the fixed-direction Type-I error", {
+    alternatives <- c("greater", "less")
+    level <- 0.025
+    expect_equal(
+        T1EpSceptical(level = level, c = 0, alternative = alternatives, type = "nominal"),
+        rep(level^2, 2)
+    )
+
+    result <- T1EpSceptical(level = level, c = c(1, 2),
+                           alternative = alternatives, type = "controlled")
+    expect_equal(result, T1EpSceptical(level = level, c = c(1, 2), type = "controlled"))
+})

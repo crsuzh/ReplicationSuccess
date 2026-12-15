@@ -9,7 +9,7 @@ PPpSceptical(
   c,
   alpha,
   power,
-  alternative = c("one.sided", "two.sided"),
+  alternative = c("one.sided", "two.sided", "greater", "less"),
   type = c("golden", "nominal", "controlled")
 )
 }
@@ -28,8 +28,10 @@ the original study. Default is 0.025.}
 \item{power}{Power to detect the assumed effect with a standard significance test
 in the original study.}
 
-\item{alternative}{Specifies if \code{level} and
-\code{alpha} are "two.sided" or "one.sided".}
+\item{alternative}{Either "one.sided" (default), "two.sided", "greater",
+or "less". For the explicit directions, \code{power} refers to the
+specified direction. Both directions give the same project power by
+symmetry.}
 
 \item{type}{Type of recalibration. Can be either "golden" (default), "nominal" (no recalibration),
 or "controlled".}

@@ -1,5 +1,5 @@
 .PPpSceptical_ <- function(level, c, alpha, power,
-                           alternative = c("one.sided", "two.sided"),
+                           alternative = c("one.sided", "two.sided", "greater", "less"),
                            type = c("golden", "nominal", "controlled")) {
 
     stopifnot(is.numeric(level),
@@ -24,6 +24,9 @@
 
               !is.null(alternative))
     alternative <- match.arg(alternative)
+    if (alternative %in% c("greater", "less")) {
+        alternative <- "one.sided"
+    }
 
     stopifnot(!is.null(type))
     type <- match.arg(type)
@@ -44,14 +47,9 @@
                                c = c)
     }
 
-    # quick fix for alternative problems
-    ## abs(.) is needed to deal with alternative="less"
     zas <- abs(p2z(p = alphas, alternative = alternative))
-    #cm: really correct?
-
 
     ## compute mean based on alpha and power
-    ## abs(.) is needed to deal with alternative="less"
     mu <- abs(p2z(p = alpha, alternative = alternative)) + stats::qnorm(p = power)
 
     ## compute project power with numerical integration
@@ -127,8 +125,10 @@
 #' the original study. Default is 0.025.
 #' @param power Power to detect the assumed effect with a standard significance test
 #' in the original study.
-#' @param alternative Specifies if \code{level} and
-#' \code{alpha} are "two.sided" or "one.sided".
+#' @param alternative Either "one.sided" (default), "two.sided", "greater",
+#' or "less". For the explicit directions, \code{power} refers to the
+#' specified direction. Both directions give the same project power by
+#' symmetry.
 #' @param type Type of recalibration. Can be either "golden" (default), "nominal" (no recalibration),
 #'  or "controlled".
 #' @return The project power of the sceptical p-value

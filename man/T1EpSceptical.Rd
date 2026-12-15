@@ -7,7 +7,7 @@
 T1EpSceptical(
   level,
   c,
-  alternative = c("one.sided", "two.sided"),
+  alternative = c("one.sided", "two.sided", "greater", "less"),
   type = c("golden", "nominal", "controlled")
 )
 }
@@ -20,8 +20,9 @@ effect estimates. This is usually the ratio of the sample
 size of the replication study to the sample size of the
 original study.}
 
-\item{alternative}{Specifies if \code{level}
-is "two.sided" or "one.sided".}
+\item{alternative}{Either "one.sided" (default), "two.sided", "greater",
+or "less". The explicit directions give the same Type-I error as
+"one.sided" by symmetry.}
 
 \item{type}{Type of recalibration. Recalibration type can be either "golden"
 (default), "nominal" (no recalibration), or "controlled".}
