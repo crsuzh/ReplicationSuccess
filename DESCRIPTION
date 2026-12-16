@@ -33,6 +33,7 @@ Imports:
     stats
 Suggests: 
     knitr,
+    rmarkdown,
     roxygen2,
     testthat
 VignetteBuilder: 
